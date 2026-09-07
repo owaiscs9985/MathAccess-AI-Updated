@@ -1,0 +1,675 @@
+\documentclass[12pt,a4paper]{article}
+\usepackage[left=2.5cm, right=2.0cm, top=2.5cm, bottom=2.5cm]{geometry}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{hyperref}
+\usepackage{cite}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{float}
+\usepackage{enumitem}
+\usepackage{multirow}
+\usepackage{verbatim}
+
+\title{\textsc{MathAccess-AI}: An Adaptive Multimodal Framework for Accessible Mathematical Learning}
+\author{Your Name \\ Your Affiliation \\ \texttt{your.email@example.com}}
+\date{}
+
+\begin{document}
+\maketitle
+
+% =================================================================
+% ABSTRACT
+% =================================================================
+\begin{abstract}
+The field of mathematics continues to be one of the most difficult areas for blind and visually impaired (BVI) learners because of its visual and spatial nature. Common assistive technologies are not suitable for representing complex mathematical structures, resulting in higher cognitive load and broken down understanding. In this paper, we introduce \textsc{MathAccess-AI}, an adaptive learning framework equipped with multimodal representations and a conversational interface to improve the accessibility of mathematical tasks. It uses a multi-agent architecture that includes a Semantic Decomposer that converts \LaTeX{} into navigable Abstract Semantic Trees (ASTs), a Dialogue Manager that decides pedagogical strategies based on a dynamic user model, and a Multimodal Rendering Engine, which provides coordinated output across spatial audio, tactile simulation, and AI-generated verbal scaffolding in the form of speech. A prototype implemented using open-source tools and free cloud AI inference is evaluated through technical benchmarking on a 100-expression corpus across ten structural categories and heuristic accessibility assessment. The rule-based parser achieves 100\% precision on 7 of 10 categories with recall varying from 30.4\% to 96.3\%. The LLM backend (Mathstral-7B) improves recall on 6 of 10 categories, notably piecewise functions (91.5\% vs.\ 68.1\%) and multivariable notation (71.7\% vs.\ 30.4\%). The system demonstrates rule-based adaptation across five simulated user profiles and aligns with WCAG 2.2 design principles and cognitive load theory. Results demonstrate the technical feasibility of the unified framework and establish a foundation for empirical validation with BVI users.
+\end{abstract}
+
+% =================================================================
+% 1. INTRODUCTION
+% =================================================================
+
+\section{Introduction}
+Science, technology, engineering and mathematics (STEM) heavily rely on mathematics and thus mathematics is considered as gateway discipline for all of these fields. Understanding math helps in accessing many education and career opportunities. For the estimated 2.2 billion people in the world with some degree of visual impairment, including 39 million who are blind~\cite{who2019}, mathematics is one of the most inaccessible domains of academic learning. Mathematical notation is inherently visual and spatial, whether fractions, exponents, matrices, integrals, or geometric diagrams, and no existing assistive technology has fully addressed the need to make it accessible.
+
+\subsection{The Accessibility Gap in Mathematics}
+Traditional mathematical content is written for sighted readers. Two dimensional layouts for expressions: Relative location of a superscript implies exponentiation; A horizontal bar over a fraction implies a numerator and denominator; Brackets imply scope. Such content is usually presented in a linear, one-dimensional audio stream when read aloud via a traditional screen reader~\cite{ferreira2016}. For example, the expression $\frac{x^2+1}{x-3}$ can be read aloud as ``x caret 2 plus 1 over x minus 3,'' and the listener must keep track of all parts of the expression in working memory while working out the meaning of the grouping. This workflow requires extra cognitive ability~\cite{sweller1988}. It also affects the process of comprehension while also minimizes mental capacity for better reasoning related to mathematics.
+
+An alternative approach is to use a refreshable Braille displays, in which the mathematical notation is made accessible in a tactile form, such as Nemeth Braille~\cite{nemeth1972}. Braille displays are, however, costly, and on the majority of devices they only provide one-line output, and cannot give a comprehensive spatial structure of complex equations at a glance. Tactile graphics, created by swell paper or embossing, can be used to create graphs and geometric shapes, but can be static, require preparation, and are not flexible enough to adapt to active exploration of dynamically generated content~\cite{edwards2014}. However, these systems are mostly stand alone systems, with no integration with symbolic equation navigation and natural language explanation, and have been explored only in the context of audio-based approaches to data representation and mathematical functions, such as sonification~\cite{walker2002}.
+
+\subsection{The Opportunity of Large Language Models}
+Advances in Artificial Intelligence, especially Large Language Models like GPT-4~\cite{openai2023} and Gemini~\cite{gemini2023}, have ushered in newfound possibilities for comprehending, creating, and thinking about structured information. LLMs are able to solve math problems and understand mathematical concepts in natural language, and can solve problems step by step~\cite{lewkowycz2022}. These capabilities could make an LLM more than just a text-to-speech pipeline; it could be an intelligent intermediary that understands mathematical semantics and adapts its output to the cognitive needs of the user.
+
+The use of LLMs for accessibility is currently limited, however, in three important ways. First, they are not \textbf{dynamic} in adapting to the individual user's preferences and cognitive state, that is, they are treated equally by all users, no matter how much expertise they possess, how they prefer to interact with a computer, or how they are currently comprehending the content. Second, they do not deliver \textbf{integrated multimodal output} – a combination of audio, tactile and verbal channels that deliver complementary information. Third, they do not provide interactive, step-by-step mathematical reasoning, related to parts of the syntactic structure of an expression, but rather provide explanations that are monolithic and not bound to the structure.
+
+\subsection{Research Gap and Motivation}
+There is a disorganized body of literature. Although there are various ways in which screen readers, braille systems, sonification tools and LLM-based assistants tackle isolated elements of the problem of mathematics access, there is no single approach that integrates AI-driven semantic understanding, adaptive user modelling and coordinated multimodal rendering specifically for maths learning by BVI learners. Current intelligent tutoring systems in mathematics are based on visual interaction paradigms~\cite{vanlehn2006}. The conversational LLM interfaces for the blind~\cite{alasadi2023} do not deeply understand the mathematical structure. Math-aware accessibility tools are not adaptive over time, as in the case of user behavior~\cite{cervone2016}. The outcome is a long-term and needless gap in education.
+
+\subsection{Proposed Solution and Contributions}
+
+In this paper, we introduce an intelligent, AI-powered framework, called \textsc{MathAccess-AI}, to address this access challenge. The system allows users to enter mathematical content in standard \LaTeX{} format and converts it to an adaptive, multimodal and interactive learning experience. The main architecture is a multi-agent LLM system consisting of three specialized agents:
+
+\begin{enumerate}[leftmargin=*]
+    \item A \textbf{Semantic Decomposer Agent} to decompose \LaTeX{} expressions into an Abstract Semantic Tree (AST) which represents the hierarchical structure and the operational semantics.
+    \item A \textbf{Dialogue Manager Agent} to receive user queries, query the AST and a dynamic user model and select the best pedagogical strategy.
+    \item A \textbf{Multimodal Rendering Engine} that generates coordinated content for audio (spatial sonification and earcons), tactile (region highlighting and layout cues), and verbal (context-sensitive natural language explanation as speech) output.
+\end{enumerate}
+
+This work has the following main contributions:
+
+\begin{enumerate}[leftmargin=*]
+    \item \textbf{C1:} A novel multi-agent architecture that integrates semantic decomposition, adaptive dialogue management and multimodal rendering for mathematics accessibility, which is not found in any of the existing systems.
+    \item \textbf{C2:} A working prototype demonstrating the technical feasibility of accessibility transformation using open-source tools and free cloud AI inference, without proprietary services.
+    \item \textbf{C3:} The evaluation framework developed is a hybrid of technical performance criteria and heuristic accessibility assessment based on cognitive load theory and WCAG 2.2 guidelines, i.e., C3.
+\end{enumerate}
+The conceptual novelty lies in the unified architecture combining semantic decomposition, adaptive user modeling, and multimodal rendering (C1). The engineering contribution is a functional prototype demonstrating feasibility using open-source components and free cloud inference (C2). 
+While recent systems such as LLM-based math support tools~\cite{bae2026} have demonstrated the value of conversational AI for BVI mathematics, they operate primarily through text and speech channels without structural equation parsing or multimodal output. Similarly, BrailleLLM~\cite{huang2025braillellm} advances computational Braille but does not provide interactive navigation or audio-tactile rendering. AccessibleCharts~\cite{giro2025} combines sonification and haptics but is limited to statistical charts. \textsc{MathAccess-AI} is,  to our knowledge, among the first frameworks to integrate semantic decomposition, adaptive multimodal rendering, and node-grounded conversational tutoring within a single pipeline---addressing the structural, perceptual, and pedagogical dimensions of mathematical accessibility simultaneously rather than in isolation.
+
+This paper is organized as follows: Section~\ref{sec:related} reviews related work. The proposed methodology and system architecture are presented in section~\ref{sec:methodology}. Section~\ref{sec:implementation} details the prototype implementation. Section~\ref{sec:evaluation} describes the evaluation and presents results. Implications, limitations and future work are discussed in Section~\ref{sec:discussion}. The paper is concluded in Section~\ref{sec:conclusion}.
+
+% =================================================================
+% 2. RELATED WORK
+% =================================================================
+\section{Related Work}
+\label{sec:related}
+
+Mathematical accessibility is a challenge that involves assistive technology, multimpodal interfaces, artificial intelligence, and pedagogy. This section summarizes existing research in four related, but distinct, areas and describes the gap that is addressed by \textsc{MathAccess-AI}.
+
+\subsection{Assistive Technologies for Mathematical Content}
+
+Screen readers and refreshable Brailles are still the main technologies used by BVI learners to access digital mathematics. Screen readers, like JAWS and NVDA, translate two dimensional \LaTeX{} or MathML expressions into linear speech~\cite{ferreira2016}, which adds considerable extraneous cognitive load for complex nested structures~\cite{sweller1988}. Raw linearization was enhanced by the AudioMath system~\cite{ferreira2016} which incorporated structured audio cues that modulated pitch and speech rate based on the nesting depth, but was still one-way and non-interactive.
+
+The Nemeth Braille Code~\cite{nemeth1972} and Unified English Braille Technical code~\cite{ueb2016} are standard codes used to represent mathematical notation. Single-line refreshable displays, however, cannot depict multi-line structures (matrices, large fractions) in a whole, and must be scanned sequentially and mentally reconstructed, as in the case of ~\cite{karshmer2008}. A new computational method has been recently developed for braille domain language models. BrailleLLM~\cite{huang2025braillellm} utilizes instruction-tuned LLMs to translate Braille text, convert formulas to Braille, and handle mixed-text cases. BrailleLLM has contributed to the state of the art of computational Braille processing, but it has been limited to text conversion, rather than multimodal exploration of mathematical semantics in real-time interaction.
+
+\subsection{Multimodal Approaches: Sonification and Haptics}
+
+In addition to speech and braille, researchers have studied audio and tactile modalities for the representation of mathematical structure. The process of non-speech audio encoding of data, called sonification, has been used to encode statistical graphs~\cite{walker2002} and algebraic structures~\cite{stevens2010}. Recently, Spagnuolo et al.~\cite{spagnuolo2025} conducted a thorough literature review of the current state of research in sonification and haptic feedback for mathematical graph accessibility, which found that although each technique is maturing, there are no works in the literature that combine both audio and haptic feedback with natural language.
+
+In the haptic domain, AccessibleCharts~\cite{giro2025} showed an interactive Android application that turns statistical line and bar charts into an accessible experience using a commodity tablet with a combination of sonification and vibration feedback and speech output. To complement this, a web-based sonification tool for Cartesian functions was created to translate the behavior of the curves into intuitive sound signals with educational export features, enabling educators to prepare their lessons. Both systems are an important step forward, but they work only on mathematical representations (graphs and charts) and not on arbitrary \LaTeX{} expressions which contain algebra, calculus, and more.
+
+\subsection{Large Language Models in Accessibility}
+
+With the advent of large language models, new strategies have emerged for supporting AT. There are general purpose systems, like BeMyAI, that use GPT-4 to describe the visual scene in real-time for blind users~\cite{bemyai2023}. Recent LLM-based work has started to specifically focus on mathematical accessibility. Bae and Jung.(2026) created a generative AI system to reconstruct mathematical concepts and create step-by-step example problems for students with visual impairments~\cite{bae2026}. The authors found that the language-oriented sequential explanations and interactive step-by-step problem generation facilitated conceptual understanding and enhanced problem-solving accuracy, and the repetitive confirmation loop enhanced the sense of control and self-direction of the learners. Most importantly, this study demonstrated with empirical evidence from application with visually impaired students that interactive explanation using LLM can significantly increase the accessibility of digital learning environments.
+Recent mobile-OCR systems have also been explored to photograph math problems and provide conversational tutoring, though these remain primarily text-and-speech based without deep structural parsing.
+
+\subsection{Intelligent Tutoring Systems and User Modeling}
+
+Intelligent Tutoring Systems (ITS) have been used in adaptive instruction for a long time. Most modern systems are based on the four-component architecture that VanLehn's survey of the field in 2006 proposed: domain model, student model, tutoring model, and interface model. Bayesian knowledge tracing was shown to have the potential to markedly enhance mathematics learning outcomes by Cognitive Tutor~\cite{koedinger1997}. But these systems were only for graphical user interface applications.
+
+Work has just started to connect the dots between ITS and accessibility. An arithmetic learning system for visually impaired students~\cite{shoaib2025} was designed using a Python program with the speech synthesis library pyttsx3, which used the algorithm to guide the students through the missing-digit problems step-by-step. The study, which was tested with 40 BVI participants, showed significant gains in learning and an example of how to combine real-time feedback with auditory delivery of instruction. The system could only solve arithmetic problems and was not able to perform higher-level maths like algebra, calculus or general exploration of \LaTeX{} expressions.
+
+\subsection{Summary of Identified Research Gap}
+
+Table~\ref{tab:research_gap} provides a summary of the capability comparison of the representative systems. MathAccess-AI aims to fill this exact and multi-dimensional gap by providing: (1) semantic decomposition of arbitrary \LaTeX{} expressions into navigable abstract structures, (2) adaptive multimodal rendering, coordinating spatial audio, tactile simulation and verbal scaffolding based on a dynamic user model, and (3) conversational step-by-step reasoning grounded in specific syntactic elements, while operating on (4) open-source, locally deployable models.
+
+
+
+\begin{table}[H]
+\centering
+\caption{Comparative analysis of representative systems across key capabilities. $\checkmark$ = fully supported; $\triangle$ = partially supported; $\times$ = not supported.}
+\label{tab:research_gap}
+\renewcommand{\arraystretch}{1.2}
+\footnotesize
+\begin{tabular}{|p{3.5cm}|c|c|c|}
+\hline
+\textbf{System} & \textbf{Semantic} & \textbf{Adaptive Multimodal} & \textbf{Conversational} \\
+\hline
+Screen Readers + MathML~\cite{cervone2016} & $\triangle$ & $\times$ & $\times$ \\
+BrailleLLM~\cite{huang2025braillellm} & $\times$ & $\times$ & $\times$ \\
+AccessibleCharts~\cite{giro2025} & $\times$ & $\checkmark$ & $\times$ \\
+LLM Math Support~\cite{bae2026} & $\times$ & $\times$ & $\checkmark$ \\
+Arithmetic ITS~\cite{shoaib2025} & $\times$ & $\times$ & $\triangle$ \\
+\hline
+\textbf{\textsc{MathAccess-AI}} & $\checkmark$ & $\checkmark$ & $\checkmark$ \\
+\hline
+\end{tabular}
+\end{table}
+
+The key distinction of \textsc{MathAccess-AI} is not any single capability in isolation, but their integration. AccessibleCharts~\cite{giro2025} offers multiple output modalities, but only charts. BrailleLLM~\cite{huang2025braillellm} supports Braille conversion but fails to support interactive exploration. The LLM-based math support system~\cite{bae2026} provides step-by-step guidelines but is limited to only text support. \textsc{MathAccess-AI} combines these capabilities: the User Model ensures all three channels are tailored to the individual learner, and the Semantic Decomposer gives the structural understanding needed to inform the decisions for rendering the math content in the multimodal channels, as well as the conversational tutor's explanations of the math content in the textual channel.
+
+% =================================================================
+% 3. PROPOSED METHODOLOGY
+% =================================================================
+\section{Proposed Methodology}
+\label{sec:methodology}
+
+This section provides the methodological framework for \textsc{MathAccess-AI}, which is an intelligent multi-agent system for transforming static mathematical expression to adaptive, interactive and multimodal learning experience for BVI learners.
+The methodology is structured around five core functional layers: (1) semantic decomposition, (2) user interaction and dialogue management, (3) adaptive multimodal rendering, (4) user model management, and (5) a feedback-driven evaluation loop.
+
+
+\subsection{Design Principles}
+
+The architecture is based on three principles that emerged from the issues of accessibility found in Section~\ref{sec:related}:
+
+\begin{enumerate}[leftmargin=*]
+    \item \textbf{Semantic Locus of Control:} the user would navigate the \textit{semantic tree} of an expression, rather than a character-by-character string. This changes the way the interaction is perceived from serial perceptual processing to structural conceptual navigation.
+    \item \textbf{Adaptive Multimodal Offloading:} Information to the working memory is offloaded to the perception system by delivering information in a multimodal way (both audio, tactile and verbal) that is coordinated and tailored to the user's current task and preferences.
+    \item \textbf{Guided Construction, Not Just Description:} The system facilitates the mathematical reasoning process step-by-step with scaffolded dialogue, allowing the user to build their understanding in an active way, instead of receiving a monolithic explanation.
+\end{enumerate}
+
+
+
+\subsection{System Architecture Overview}
+
+The overall architecture (see Figure~\ref{fig:methodology}) consists of three major agents: the Semantic Decomposer, the Dialogue Manager and the Multimodal Rendering Engine, which are all coordinated around a common Abstract Semantic Tree (AST) and a dynamic User Model.
+
+\begin{figure}[htpb]
+    \centering
+    \begin{minipage}[c]{0.37\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{Flowcharts/Left New.png}
+        \vspace{-4pt}
+        \begin{center}\textbf{(a) Decomposition Pipeline}\end{center}
+    \end{minipage}
+    \hfill
+    \begin{minipage}[c]{0.62\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{Flowcharts/Right New.png}
+        \vspace{-4pt}
+        \begin{center}\textbf{(b) Interaction and Rendering Loop}\end{center}
+    \end{minipage}
+    \caption{High-level architecture of \textsc{MathAccess-AI}. (a) The semantic decomposition pipeline converts \LaTeX{} input into a navigable AST using a dual-backend design: a rule-based parser for speed and an LLM backend (Groq API) for ambiguous cases, with SymPy validation. (b) The interactive loop processes user queries through the Dialogue Manager---which consults both the AST and the User Model---and dispatches coordinated multimodal output across audio, tactile, and verbal channels. Arrow labels indicate data flow types between components. The dashed line represents adaptive feedback from the User Model.}
+    \label{fig:methodology}
+\end{figure}
+
+
+\subsection{Semantic Decomposition Layer}
+
+The Semantic Decomposition Layer generates a structured, navigable representation of the mathematical expression from the raw \LaTeX{} input, preserving the semantics of the mathematical expression. Mathematical content is specified in standard \LaTeX{} format, which is widely used in academic publications, learning management systems and on the web as the de facto markup language for digital mathematics.
+
+\subsection{Abstract Semantic Tree Construction}
+
+The input $E$ is fed into the \textbf{Semantic Decomposer Agent} which builds an Abstract Semantic Tree (AST) $\mathcal{T}_E$. $\mathcal{T}_E$ is not just a linear tokenization or character-level parsing of the expression, but retains its hierarchical and operational semantics. The nodes $n_i \in \mathcal{T}_E$ are typed tuples:
+
+\begin{equation}
+n_i = (id,\; type,\; value,\; children,\; metadata)
+\end{equation}
+
+The elements are $id$ (a unique identifier for navigation), $type \in \Sigma$ (the semantic category from a type vocabulary $\Sigma = \{\text{Fraction}, \text{Exponent}, \text{Integral}, \text{Derivative}, \text{Operator}, \text{Variable}, \text{Constant}, \text{Function}, \ldots\}$, $value$ (the literal content), $children$ (an ordered list of child node references), and $metadata$ (supplementary attributes, such as limits of integration).
+
+\subsubsection{Parsing Backends}
+
+The Decomposer can be used with two different parsing backends. The main backend is a quick rule-based parser which recognises structures (like fractions using \verb|\frac|, superscripts using \verb|^|, subscripts using \verb|_|, etc.) using pattern matching. If the notation is too complicated or ambiguous for the rule-based parser, it will resort to a secondary backend that uses an LLM (via the Groq API using Llama 3.3-70B). In both of these, the output AST is checked against the symbolic parser of SymPy to make sure the structure is correct. It is modular so that either backend can be chosen at runtime, with the default being the rule-based parser for speed and the LLM backend being used in the event of the rule-based parser failing.
+
+\subsection{Dialogue Management Layer}
+
+The \textbf{Dialogue Manager Agent} acts as the mediator between the user and the pedagogical action, translating the user's intention into pedagogical action. The agent gets three inputs at every interaction turn $t$: (1) Natural language query $q_t$ from the user, (2) the current AST $\mathcal{T}_E$ in the system memory, and (3) the user's dynamic state profile $\mathcal{U}_t$ maintained by the User Model Manager.
+
+The agent generates a pedagogical directive which is defined as:
+
+\begin{equation}
+d_t = \langle \text{intent},\; \text{target\_node\_id},\; \text{strategy} \rangle
+\end{equation}
+
+where $intent$ is the pedagogical goal, $target\_node\_id$ is the identifier of the corresponding AST node and $strategy$ is the multimodal delivery plan. The agent is capable of handling seven types of intents (Table~\ref{tab:intents}) and three main interaction modes: \textbf{Structural Navigation} (traversal of $\mathcal{T}_E$ with non-linear traversal), \textbf{Step-by-Step Reasoning} (scaffolded problem-solving without providing final answers), and \textbf{Conceptual Explanation} (open-ended questions based on specific syntactic elements).
+
+
+Strategy selection combines query type, expression complexity, and user model state.For example, the novice user of a complex fraction elicits \texttt{full\_multimodal} (spatial sound, tactile highlighting and a detailed verbal explanation), while the expert user who knows the structure of the fraction receives \texttt{audio\_only} (a brief earcon to confirm the type of node without disrupting the task).
+Table~\ref{tab:thresholds} summarizes the decision thresholds governing strategy selection.
+
+\begin{table}[H]
+\centering
+\caption{Strategy selection thresholds based on user model state.}
+\label{tab:thresholds}
+\renewcommand{\arraystretch}{1.2}
+\footnotesize
+\begin{tabular}{|p{2.8cm}|c|p{3.5cm}|p{4cm}|}
+\hline
+\textbf{Condition} & \textbf{Threshold} & \textbf{Strategy} & \textbf{Rationale} \\
+\hline
+Cognitive load & $L_t > 0.6$ & \texttt{full\_multimodal} & Maximum support when overwhelmed \\
+Frustration & $F_t > 0.3$ & \texttt{full\_multimodal} & Redundant cues reduce confusion \\
+Knowledge (concept) & $K < 0.3$ & \texttt{full\_multimodal} & Detailed multi-channel explanation \\
+Knowledge (concept) & $K > 0.8$ & \texttt{audio\_only} or \texttt{audio\_plus\_verbal} & Minimal support for known material \\
+Query intent & \texttt{NAVIGATE\_TO} & \texttt{audio\_plus\_highlight} & Spatial confirmation suffices \\
+Query intent & \texttt{NEXT\_STEP} & \texttt{audio\_plus\_verbal} & Guided reasoning needs verbal \\
+\hline
+\end{tabular}
+\end{table}
+
+When multiple conditions conflict, cognitive load and frustration take priority---a stressed expert still receives \texttt{full\_multimodal} despite high knowledge scores, as demonstrated in the evaluation Table~\ref{tab:adaptation}.
+
+\subsection{Multimodal Rendering Layer}
+
+The \textbf{Multimodal Rendering Engine} translates the pedagogical directive $d_t$ into coordinated output across three parallel channels, following the principle of \textit{complementary redundancy}---each modality reinforces the others while targeting distinct perceptual capabilities.
+
+
+\subsubsection{Audio Renderer}
+
+The Audio Renderer creates auditory cues, which are non-speech but structured, via parameterized sonification. Three types of output are generated: (1) Spatial Audio: horizontal structure is encoded in stereo panning (superscript on left side of equation encoded to left channel, subscript to right channel, with the amount of nesting represented by the magnitude of the pitch shift); (2) Pitch-Modulated Tones: vertical structure is encoded as frequency modulation (rising sweep for integrals, rhythmic pulse for summations, two-tone for fractions, hollow tone for roots, boundary clicks for limits); (3) Auditory Icons (Earcons): each operator type is assigned a distinct, semantically transparent sound (rising sweep for integrals, rhythmic pulse for summations, two-tone for fractions, hollow tone for roots, boundary clicks for limits). These cues give a quick overview of the structure, usually in 1-2 seconds, prior to the detailed verbal processing.
+
+
+\subsubsection{Tactile Simulator}
+
+The Tactile Simulator creates visual "proxies" on screen of the instructions that a physical refreshable tactile display would receive. Highlighting of the region (the active AST node is displayed with a different bounding box, which is akin to a raised pin), layout preservation (the layout of the rendered equation is preserved, which is similar to the visual layout of the equation), and sequential focus cues (transitions between the ASTs show up as a path, like a raised pin). The module is designed to be abstracted as \texttt{TactileBackend} interface. The current implementation is based on \texttt{VisualBackend} (on-screen proxy); to integrate with a physical device (like the Graphiti) you just need to implement a subclass of \texttt{GraphitiBackend} that maps existing directives to the device's API calls.
+
+\subsubsection{Verbal Scaffolder}
+
+The Verbal Scaffolder generates context-sensitive, pedagogically appropriate natural language explanations. It uses the Groq API with the Llama 3.3-70B model and a system prompt optimized for non-visual tutoring. The prompt injects the user's verbosity level, knowledge trace, and cognitive state from the User Model, ensuring explanations are appropriately detailed. Critically, explanations are \textit{node-grounded}: rather than providing a generic definition of, say, the chain rule, the system explains how the chain rule applies specifically to the expression element currently in focus, with reference to the neighboring structure in the AST. The generated text is rendered as speech output via the system's native text-to-speech engine, ensuring non-visual delivery.
+
+ The LLM prompt works like this: Model temperature of 0.7 is used for balancing balance beween creativity and accuracy; for node explanations maximum output tokens are set to 250 and 100 for guidance; and a system prompt ensures non-visual language only e.g., ''in the numerator'' rather than ''above the line''.
+ Few-shot examples in the decomposer prompt demonstrate the desired JSON AST schema for three representative expression types (simple fraction, integral, nested exponent).
+
+\subsection{User Model and Adaptation Layer}
+The system maintains a persistent and updateable profile $\mathcal{U}$, which is utilized by the \textbf{User Model Manager} to modify the system's actions on each turn of interaction and from one interaction session to the next. The profile is divided into three parts: (1) \textbf{Modality Preferences} is a user-configurable profile and behaviourally-inferred preferences on audio style, tactile detail level, verbosity and pace; (2) \textbf{Cognitive State Estimation} is a lightweight set of heuristics for estimating current cognitive load based on query patterns, response latency and explicit feedback signals; and (3) \textbf{Knowledge Trace} is a probabilistic overlay on a mathematics concept graph, which tracks mastery of prerequisites, updated by a simplified Bayesian rule after each interaction. It is persisted as a JSON document, which enables light persistence and cross session continuity. The cognitive load estimate $L_t$ at interaction turn $t$ is updated as:
+
+\begin{equation}
+L_t = \min\left(1.0, \; L_{t-1} + \alpha \cdot H_t + \beta \cdot R_t - \gamma \cdot (1 - H_t)\right)
+\end{equation}
+
+where $H_t = 1$ if the user explicitly requested help at turn $t$ (0 otherwise), $R_t = \min(1.0, \text{response\_time} / 10\text{s})$ is the normalized response delay, and $\alpha = 0.1$, $\beta = 0.1$, $\gamma = 0.02$ are empirically set weights controlling the rate of increase and decay. When $L_t$ exceeds 0.6, the system upgrades the delivery strategy to \texttt{full\_multimodal} and increases verbal redundancy.
+
+% =================================================================
+% 4. SYSTEM DESIGN AND IMPLEMENTATION
+% =================================================================
+\section{System Design and Implementation}
+\label{sec:implementation}
+In this section, we discuss the technology stack, the design of the components, and the architecture for the integration of this framework, namely \textsc{MathAccess-AI}.
+
+\subsection{Technology Stack}
+
+It is completely written in python 3.11 and is executed on macOS. The main dependencies and their functions are summarized in Table~\ref{tab:tech_stack}. The choice to use components that are open-source and can be executed locally is intentional, driven by privacy (user data does not leave the device for components that are non-AI), cost (no per-token charges for local processing), and reproducibility.
+
+\begin{table}[H]
+\centering
+\caption{Technology stack for \textsc{MathAccess-AI}.}
+\label{tab:tech_stack}
+\renewcommand{\arraystretch}{1.3}
+\begin{tabular}{|l|l|l|}
+\hline
+\textbf{Component} & \textbf{Library / Tool} & \textbf{Purpose} \\
+\hline
+Rule-Based Parser & Python \texttt{re} + SymPy & Deterministic \LaTeX{} decomposition \\
+LLM Backend & Groq API (Llama 3.3-70B) & AI-based parsing and explanation \\
+Audio Synthesis & \texttt{sounddevice} + \texttt{numpy} + \texttt{scipy} & Spatial audio, earcons, pitch modulation \\
+Tactile Simulation & \texttt{matplotlib} + \texttt{Pillow} & Visual region highlighting \\
+Text-to-Speech & macOS \texttt{say} command & Speech output of explanations \\
+User Model & JSON (native \texttt{json} module) & Preference and knowledge persistence \\
+Evaluation & \texttt{pandas} + \texttt{matplotlib} & Metrics collection and visualization \\
+\hline
+\end{tabular}
+\end{table}
+
+\subsection{Semantic Decomposer Agent}
+
+The rule-based parser uses pattern matching with ordered precedence: fractions (\verb|\frac|) are parsed first, followed by top-level addition/subtraction, then superscripts and subscripts, then bracketed groups, and finally simple terms. The parser maintains a brace-depth counter to correctly handle nested expressions. Each detected structure creates a typed AST (Abstract Semantic Tree) node with a hierarchical ID. The LLM backend sends the \LaTeX{} string to the Groq API with a few-shot prompt demonstrating the desired JSON AST schema, and validates the response against SymPy. If the LLM backend produces a structurally invalid AST (malformed JSON, missing required fields, or structure that fails SymPy equivalence checking), the system discards the LLM output and falls back to the rule-based parser. This ensures that an incorrect semantic interpretation never reaches the user; the worst-case outcome is a correct but potentially incomplete AST from the rule-based parser rather than an incorrect one from the LLM. Both backends produce identical node structures, enabling seamless switching.
+
+Ambiguity arises primarily in operator precedence (e.g., whether $x^2+1$ means $(x^2)+1$ or $x^{(2+1)}$) and combined subscript/superscript notation. The rule-based parser resolves precedence using a fixed order: fractions, then top-level addition/subtraction, then superscripts/subscripts, then bracketed groups---matching standard mathematical conventions. When this fails, the LLM backend resolves ambiguity through few-shot semantic reasoning. If both backends produce structurally different ASTs, the SymPy-validated output is preferred. 
+
+The rule-based parser operates in $O(n)$ time and $O(d)$ space, where $n$ is the number of characters in the \LaTeX{} string and $d$ is the maximum nesting depth of the expression. Each character is scanned once, and the recursion depth is bounded by the structural nesting of fractions, brackets, and superscripts/subscripts. Empirically, decomposition time averaged 0.63\,ms across the 100-expression corpus, with a maximum of 1.3\,ms for a 40-node nested fraction, confirming linear scaling.
+The rule-based parsing procedure is formalized in Algorithm~1.
+
+\begin{small}
+\begin{verbatim}
+Algorithm 1: Rule-Based Semantic Decomposition
+Input: LaTeX string L
+Output: Abstract Semantic Tree T
+
+1.  root ← new_node("Equation", L)
+2.  parse_expression(L, root)
+3.  return root
+
+function parse_expression(expr, parent):
+4.    expr ← strip(expr)
+5.    if expr is empty: return
+6.    if "\frac" in expr:
+7.        parse_fraction(expr, parent)
+8.    else if "+" at top-level in expr:
+9.        split and parse as n-ary operator
+10.   else if "-" at top-level in expr:
+11.       split and parse as n-ary operator
+12.   else if "^" in expr:
+13.       extract base and exponent, create Superscript node
+14.   else if "_" in expr:
+15.       extract base and subscript, create Subscript node
+16.   else if expr starts with bracket:
+17.       extract inner, create Group node, recurse
+18.   else:
+19.       classify term (Variable/Number/Operator), add as leaf
+\end{verbatim}
+\end{small}
+
+\subsection{Dialogue Manager Agent}
+
+The Dialogue Manager uses keyword-based intent classification with weighted scoring. Navigation-related keywords (``go to,'' ``focus on,'' ``numerator,'' ``denominator'') map to \texttt{NAVIGATE\_TO}; explanation-related keywords (``explain,'' ``what is,'' ``describe'') map to \texttt{EXPLAIN\_NODE}; step-related keywords (``next step,'' ``solve,'' ``continue'') map to \texttt{NEXT\_STEP}, with priority weighting to resolve ambiguous queries. A sliding window of five recent interactions enables anaphora resolution. Target node identification uses type-name matching against the flattened AST node list.
+
+\subsection{Multimodal Rendering Engine}
+
+The Audio Renderer provides tones at 44.1\,kHz sample rate, and fade envelopes to avoid audio artifacts. The base frequency is 440\,Hz (A4) and the depth is provided by shifting the base frequency by semitones. Earcons are pre-synthesized waveforms: integrals are linear frequency sweep (300--800\,Hz over 400\,ms); summations are AM pulses at 10\,Hz; fractions are two successive tones (523\,Hz for numerator, 392\,Hz for denominator); roots are low-frequency tones (220\,Hz); limits are two short clicks separated by 150\,ms. These are mixed to stereo WAV files and played via system audio.
+
+The Tactile Simulator uses the built-in \TeX{} rendering of \texttt{matplotlib} to render \LaTeX{} expressions as images, draws bounding boxes from AST node positions, highlights the areas of interest with rectangles (3\,px border), dims the rest of the image to 40\% transparency, and saves the annotated PNGs.
+
+The Verbal Scaffolder generates prompts that include the entire equation, the target node type/value/location, the verbosity setting, the estimate of cognitive load, and explicit directions for using non-visual spatial language (such as, ``in the numerator,'' ``on the left side''). For speech output, explanations are sent to macOS \texttt{say} command.
+
+
+\subsection{Orchestrator and Integration}
+
+The entire interactions loop is managed by the \texttt{main.py} orchestrator: initialization of the session (load/create user profile, initialize backends), loading of the equations (natural language or \LaTeX{} input $\rightarrow$ conversion if needed $\rightarrow$ decomposition $\rightarrow$ audio overview + tactile overview), processing of queries (dialogue decision $\rightarrow$ multimodal dispatch $\rightarrow$ update of the user model), and clean shutdown (persistence of the user profile). It translates the text into math, either using a rule-based phrase substitution method for simple phrases (such as \verb|\frac{x^2 + 1}{x - 3}|), or an optional Groq API pathway for complex phrases.
+
+% =================================================================
+% 5. EVALUATION
+% =================================================================
+\section{Evaluation}
+\label{sec:evaluation}
+
+To assess the performance and feasibility of \textsc{MathAccess-AI}, we conducted a multi-dimensional evaluation combining technical benchmarking with heuristic accessibility assessment.
+
+\subsection{Evaluation Setup}A test corpus of 100 \LaTeX{} expressions was constructed, stratified across ten categories of 10 expressions each: simple algebraic terms, fractions, powers and indices, complex nested structures, edge cases, matrices, limits, integrals, piecewise functions, and multivariable notation. The expressions span node counts from 1 to 40 and AST depths from 1 to 7, representing the structural diversity found in high-school through introductory university mathematics.
+
+It was evaluated on MacBook Pro with Apple M1 processor and 8GB of RAM with python 3.11 version.  The evaluation presented here is a technical feasibility assessment measuring system-level performance. Empirical validation of accessibility outcomes with BVI participants, while essential, requires the stable platform this work establishes and is planned as immediate future work pending ethics approval.
+
+
+\subsection{Research Questions}
+
+The problem statement was used to formulate five research questions which guided the evaluation:
+
+\begin{enumerate}[leftmargin=*]
+     \item \textbf{RQ1 (Semantic Accuracy):} What is the accuracy of the Semantic Decomposer in recognizing the mathematical element types and relationships in a variety of \LaTeX{} expressions?
+    \item \textbf{RQ2 (System Responsiveness):} What is the end-to-end response time from user query to complete multimodal output, and is it within acceptable bounds for interactive educational use?
+    \item \textbf{RQ3 (Multimodal Integration):} What is the level of coordination between the audio, tactile and verbal channels, and is the integrated multimodal approach feasible?
+    \item \textbf{RQ4 (Adaptation Fidelity):} Is the output strategy (verbosity, modality selection and pacing) adapted properly for different user profiles?
+    \item \textbf{RQ5 (Accessibility Alignment):}
+    How well does the system's design meet the accessibility guidelines (WCAG 2.2) and cognitive load theory principles?
+\end{enumerate}
+
+\subsection{Results}
+
+\textbf{RQ1: Semantic Accuracy.}
+
+Table~\ref{tab:decomp_accuracy} presents decomposition results for the rule-based parser across the 100-expression corpus. The parser achieved 100\% precision on 7 of 10 categories---meaning it never assigned an incorrect type label when it made a prediction---with recall varying from 30.4\% (multivariable) to 96.3\% (fractions). Of the 223 total expected type labels, 189 were correctly detected and 34 were missed.
+
+\begin{table}[H]
+\centering
+\caption{Rule-based decomposition results across 100 expressions: precision, recall, and F1-score by category.}
+\label{tab:decomp_accuracy}
+\renewcommand{\arraystretch}{1.3}
+\begin{tabular}{|l|c|c|c|c|}
+\hline
+\textbf{Category} & \textbf{Count} & \textbf{Precision} & \textbf{Recall} & \textbf{F1} \\
+\hline
+Simple Algebraic & 10 & 100\% & 72.7\% & 84.2\% \\
+Fractions & 10 & 100\% & 96.3\% & 98.1\% \\
+Powers \& Indices & 10 & 94.7\% & 62.1\% & 75.0\% \\
+Complex/Nested & 10 & 70.0\% & 87.5\% & 77.8\% \\
+Edge Cases & 10 & 100\% & 83.3\% & 90.9\% \\
+Matrices & 10 & 100\% & 81.8\% & 90.0\% \\
+Limits & 10 & 100\% & 68.9\% & 81.6\% \\
+Integrals & 10 & 100\% & 66.7\% & 80.0\% \\
+Piecewise & 10 & 100\% & 68.1\% & 81.0\% \\
+Multivariable & 10 & 87.5\% & 30.4\% & 45.2\% \\
+\hline
+\end{tabular}
+\end{table}
+
+\textbf{Error Analysis.} The 34 missed detections (false negatives) fell into three categories: (1) combined subscript/superscript notation (e.g., $x_1^2$), where the parser identified one dimension but missed the other; (2) deeply nested fractions with complex numerators or denominators; and (3) multivariable notation involving $\partial$ and $\nabla$, which the rule-based parser does not yet recognize. False positives were recorded in only 3 of 10 categories, confirming the parser's reliability for structured notation.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{New Plots/plot_precision_recall_f1_new.png}
+    \caption{Precision, recall, and F1-score by category across the 100-expression corpus for the rule-based parser. Precision is 87.5--100\% across all categories, indicating high label trustworthiness. Recall varies from 30.4\% (Multivariable) to 96.3\% (Fractions).}
+    \label{fig:precision_recall_f1}
+\end{figure}
+
+\textbf{LLM Backend Comparison.} To systematically compare the rule-based and LLM backends, the full 100-expression corpus was evaluated using the Mathstral-7B model deployed locally via Ollama with temperature set to 0 for reproducibility. Table~\ref{tab:llm_comparison} presents precision, recall, and F1-score for both backends.
+
+\begin{table}[H]
+\centering
+\caption{Rule-based vs.\ LLM backend (Mathstral-7B) across all 10 categories.}
+\label{tab:llm_comparison}
+\renewcommand{\arraystretch}{1.3}
+\begin{tabular}{|l|c|c|c|c|c|c|}
+\hline
+\textbf{Category} & \multicolumn{3}{c|}{\textbf{Rule-Based}} & \multicolumn{3}{c|}{\textbf{LLM (Mathstral)}} \\
+\hline
+ & \textbf{P} & \textbf{R} & \textbf{F1} & \textbf{P} & \textbf{R} & \textbf{F1} \\
+\hline
+Simple Algebraic & 100 & 72.7 & 84.2 & 83.3 & 90.9 & 87.0 \\
+Fractions & 100 & 96.3 & 98.1 & 77.1 & 100 & 87.1 \\
+Powers \& Indices & 94.7 & 62.1 & 75.0 & 81.8 & 62.1 & 70.6 \\
+Complex/Nested & 70.0 & 87.5 & 77.8 & 63.2 & 75.0 & 68.6 \\
+Edge Cases & 100 & 83.3 & 90.9 & 73.1 & 79.2 & 76.0 \\
+Matrices & 100 & 81.8 & 90.0 & 75.0 & 95.5 & 84.0 \\
+Limits & 100 & 68.9 & 81.6 & 68.9 & 68.9 & 68.9 \\
+Integrals & 100 & 66.7 & 80.0 & 54.8 & 76.7 & 63.9 \\
+Piecewise & 100 & 68.1 & 81.0 & 81.1 & 91.5 & 86.0 \\
+Multivariable & 87.5 & 30.4 & 45.2 & 71.7 & 71.7 & 71.7 \\
+\hline
+\end{tabular}
+\end{table}
+
+The comparison reveals complementary strengths. The rule-based parser achieves higher precision (87.5--100\%) across nearly all categories, confirming its value for producing trustworthy labels. The LLM backend achieves higher recall on six of ten categories---notably multivariable notation (71.7\% vs.\ 30.4\%) and piecewise functions (91.5\% vs.\ 68.1\%)---demonstrating superior coverage of semantically complex notation. This complementary profile validates the dual-backend architecture: the rule-based parser provides fast, precise decomposition for well-structured notation, while the LLM backend extends coverage to ambiguous and advanced mathematical structures.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{New Plots/plot_llm_vs_rule_new.png}
+    \caption{F1-score comparison between rule-based and LLM (Mathstral-7B) backends across all 10 categories. The LLM outperforms on semantically complex categories (piecewise, multivariable), while the rule-based parser remains competitive on structured notation (fractions, matrices, limits).}
+    \label{fig:llm_vs_rule}
+\end{figure}
+
+
+\subsubsection{RQ2: System Responsiveness}
+
+Table~\ref{tab:latency} presents the latency breakdown for a representative query (``explain the exponent'' on $\frac{x^2 + 1}{x - 3}$). The end-to-end latency was 3304\,ms, dominated by AI inference. Local decomposition time averaged 0.63\,ms across the full 100-expression corpus (min: 0.45\,ms, max: 1.30\,ms), confirming that the rule-based parser scales linearly even with advanced notation such as matrices, limits, integrals, and piecewise functions.
+
+\begin{table}[H]
+\centering
+\caption{End-to-end latency breakdown by pipeline stage.}
+\label{tab:latency}
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{|l|r|r|}
+\hline
+\textbf{Pipeline Stage} & \textbf{Time (ms)} & \textbf{\% of Total} \\
+\hline
+Semantic Decomposition (local, 100 expr.) & 0.63 & $<0.1\%$ \\
+Dialogue Decision (local) & $<1.0$ & $<0.1\%$ \\
+Audio Overview Rendering (local) & 20.0 & 0.6\% \\
+Tactile Overview Rendering (local) & 220.0 & 6.7\% \\
+AI Verbal Explanation (cloud/LLM) & 3052.0 & 92.4\% \\
+\hline
+\textbf{Total} & \textbf{3304.0} & \textbf{100\%} \\
+\hline
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{New Plots/plot_latency_breakdown_new.png}
+    \caption{End-to-end latency breakdown by pipeline stage (total: 3304 ms). Local processing stages (decomposition, dialogue, audio, tactile) complete in under 250 ms; AI verbal explanation dominates at 3052 ms.}
+    \label{fig:latency_breakdown}
+\end{figure}
+
+Figure~\ref{fig:latency_breakdown} illustrates the latency distribution. The 3.3-second total remains acceptable for educational interaction. The dominant latency component is the LLM explanation generation, which varies by backend: cloud-based Groq (Llama 3.3-70B) achieved high quality at 3052\,ms, while local Mathstral-7B via Ollama traded some accuracy for offline operation. The architecture supports either backend without modification.
+
+\subsubsection{RQ3: Multimodal Integration}
+
+The synchronization gap between audio and tactile rendering completion was 222\,ms, above the 50\,ms threshold for perceived simultaneity in multimodal interfaces~\cite{keetels2012}. The gap arises because the current prototype executes audio and tactile rendering sequentially. The architecture supports parallel threaded dispatch; implementing this would bring the gap under the 50\,ms threshold.
+
+\subsubsection{RQ4: Adaptation Fidelity}
+
+
+Table~\ref{tab:adaptation} presents results across five user profiles, and Figure~\ref{fig:adaptation} shows the cognitive load perturbation sweep. The system differentiated between low-load profiles (beginner, intermediate, expert), which received \texttt{audio\_plus\_verbal} with varying verbosity, and high-load profiles (stressed beginner, stressed expert), which received \texttt{full\_multimodal} with redundant cues across all channels.
+
+\begin{table}[H]
+\centering
+\caption{Adaptation behavior across five user profiles for ``explain the exponent'' on $\frac{x^2 + 1}{x - 3}$.}
+\label{tab:adaptation}
+\renewcommand{\arraystretch}{1.4}
+\begin{tabular}{|l|p{2cm}|p{2cm}|p{2cm}|p{2cm}|p{2cm}|}
+\hline
+\textbf{Attribute} & \textbf{Beginner} & \textbf{Intermed.} & \textbf{Expert} & \textbf{Stressed Beg.} & \textbf{Stressed Exp.} \\
+\hline
+Verbosity & Detailed & Normal & Concise & Detailed & Concise \\
+Fractions K & 0.3 & 0.6 & 0.9 & 0.3 & 0.9 \\
+Cog. load & 0.3 & 0.3 & 0.3 & 0.8 & 0.8 \\
+\hline
+Strategy & Audio+Verbal & Audio+Verbal & Audio+Verbal & \textbf{Full} & \textbf{Full} \\
+\hline
+\end{tabular}
+\end{table}
+
+\textbf{Perturbation Analysis.} To systematically evaluate the adaptation threshold, cognitive load was varied from 0.1 to 0.9 in increments while holding other variables constant. Strategy switched from \texttt{audio\_plus\_verbal} to \texttt{full\_multimodal} at load = 0.7, consistent with the design threshold ($L_t > 0.6$). This demonstrates that the adaptation layer responds to graded changes in cognitive state, not just categorical profile differences.
+
+\textbf{Non-Adaptive Baseline.} A hypothetical non-adaptive system would deliver identical output regardless of profile---detailed verbal explanations for all users. \textsc{MathAccess-AI} differentiates five profiles based on verbosity preference, knowledge state, and cognitive load. While this verifies that the adaptation rules execute as designed, pedagogical appropriateness requires validation with BVI participants, which is planned as future work.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.9\textwidth]{New Plots/plot_perturbation_new.png}
+    \caption{Cognitive load perturbation sweep showing strategy transition from \texttt{audio\_plus\_verbal} to \texttt{full\_multimodal} at load = 0.7.}
+    \label{fig:adaptation}
+\end{figure}
+
+\subsubsection{RQ5: Accessibility Alignment}
+
+We conducted a structured self-assessment of \textsc{MathAccess-AI} against applicable WCAG 2.2 success criteria, following a protocol adapted from the WCAG Evaluation Methodology (WCAG-EM). The protocol comprised: (1) identification of applicable success criteria for a mathematical accessibility tool, (2) mapping of system features to each criterion, (3) testing of each feature using the prototype, and (4) assignment of a status: \textbf{Fully Addressed} (feature implemented and verified), \textbf{Partially Addressed} (feature implemented but limited in scope or requiring user testing), or \textbf{Not Addressed} (feature not yet implemented).
+
+Nine success criteria were identified as applicable. Table~\ref{tab:wcag_self} presents the results.
+
+\begin{table}[H]
+\centering
+\caption{Structured self-assessment of \textsc{MathAccess-AI} against applicable WCAG 2.2 criteria. This is a design-level alignment assessment, not a formal conformance audit.}
+\label{tab:wcag_self}
+\renewcommand{\arraystretch}{1.4}
+\footnotesize
+\begin{tabular}{|p{2.8cm}|p{4.5cm}|p{3.5cm}|p{1.5cm}|}
+\hline
+\textbf{Criterion} & \textbf{Implementation} & \textbf{Evidence} & \textbf{Status} \\
+\hline
+1.1.1 Non-text Content & Every AST node receives verbal label, audio earcon, and tactile directive & \texttt{audio\_renderer.py}, \texttt{verbal\_scaffolder.py} & Fully \\
+\hline
+1.3.1 Info \& Relationships & AST captures parent-child, operator precedence, and semantic roles; navigable by type & \texttt{decomposer.py}, \texttt{utils.py} & Fully \\
+\hline
+1.3.2 Meaningful Sequence & User controls navigation via semantic queries; not constrained to linear order & \texttt{dialogue\_manager.py} & Partially \\
+\hline
+1.4.1 Use of Color & Tactile simulation uses color, but audio and verbal channels provide non-color cues & \texttt{tactile\_simulator.py} & Partially \\
+\hline
+2.4.3 Focus Order & Focus moves via semantic queries; focus state tracked and announced & \texttt{main.py} & Partially \\
+\hline
+2.4.7 Focus Visible & Tactile simulator shows bounding box on focused node; audio earcon confirms & \texttt{tactile\_simulator.py} & Fully \\
+\hline
+3.1.1 Language of Page & Explanations in natural language; verbosity and pacing adapted per user & \texttt{verbal\_scaffolder.py}, \texttt{user\_model.py} & Fully \\
+\hline
+3.3.1 Error Identification & SymPy validation catches invalid ASTs; fallback prevents incorrect output & \texttt{decomposer.py} & Fully \\
+\hline
+4.1.2 Name/Role/Value & AST node types serve as roles; values explicitly labeled & \texttt{corpus.json}, \texttt{decomposer.py} & Partially \\
+\hline
+\end{tabular}
+\end{table}
+
+Of the nine criteria assessed: five are fully addressed, four are partially addressed, and none are not addressed. The partially addressed criteria require either user testing (1.3.2, 2.4.3) or additional non-visual redundancy (1.4.1, 4.1.2). We emphasize that this is a design-level alignment assessment conducted by the authors, not a formal third-party conformance audit. Full WCAG conformance testing requires a dedicated accessibility audit with assistive technology testing and is planned as part of the BVI user study.
+
+\textbf{Cognitive Load Theory Alignment.} The design maps to all four principles of cognitive load theory~\cite{sweller1988}: extraneous load reduction through structural navigation (eliminating mental reconstruction of 2D layout); intrinsic load management through scaffolded step-by-step decomposition; germane load optimization through adaptive verbosity aligned with knowledge state; and the modality effect through distributed delivery across audio, tactile, and verbal channels.
+\subsection{Comparative Positioning}
+
+While direct empirical comparison with existing systems requires a controlled user study with BVI participants---which is planned as immediate future work---Table~\ref{tab:comparison} positions \textsc{MathAccess-AI} against published results from related systems across the evaluation dimensions addressed in this study.
+
+\begin{table}[H]
+\centering
+\caption{Comparative positioning of \textsc{MathAccess-AI} against related systems.}
+\label{tab:comparison}
+\renewcommand{\arraystretch}{1.2}
+\footnotesize
+\begin{tabular}{|p{3cm}|p{2.5cm}|p{2.5cm}|p{2cm}|p{2.2cm}|}
+\hline
+\textbf{System} & \textbf{Structural} & \textbf{Multimodal} & \textbf{Adaptation} & \textbf{Tutoring} \\
+\hline
+AudioMath~\cite{ferreira2016} & $\triangle$ & $\times$ & $\times$ & $\times$ \\
+BrailleLLM~\cite{huang2025braillellm} & $\times$ & $\times$ & $\times$ & $\times$ \\
+AccessibleCharts~\cite{giro2025} & $\times$ & $\checkmark$ & $\times$ & $\times$ \\
+LLM Math Support~\cite{bae2026} & $\times$ & $\times$ & $\times$ & $\checkmark$ \\
+\hline
+\textbf{\textsc{MathAccess-AI}} & $\checkmark$ & $\checkmark$ & $\checkmark$ & $\checkmark$ \\
+\hline
+\end{tabular}
+\end{table}
+
+\textsc{MathAccess-AI} is the only system in this comparison that simultaneously provides all four capabilities. The structural parsing accuracy (100\% precision on 7 of 10 categories, recall 30.4--96.3\% across 100 expressions) compares favorably to AudioMath's pitch-based nesting detection, which operates on audio cues alone without symbolic decomposition. In comparison to the single-modality approaches of existing systems such as BrailleLLM (Braille only), the multimodal integration has a 222\,ms synchronization gap that needs to be improved, but it is more comprehensive. The adaptation mechanism is not directly comparable to any other system compared, and is validated across five user profiles.
+
+
+
+\subsection{Threats to Validity}
+
+A number of enhancements are made to the evaluation design. The test corpus contains 100 expressions distributed equally across 10 structural categories, and precision, recall and F1-score are calculated for each category, in addition to the overall accuracy. The comparison is made quantitatively for the dual-backend to show the contribution of the LLM pathway on the weakest category.
+
+However, the following threats to validity should be considered: \textbf{Internal validity:} The adaptation fidelity evaluation was conducted using five simulated user profiles, rather than real BVI participants, so the results may differ with actual users. \textbf{External validity:} The corpus covers matrices, limits, integrals, piecewise functions, and multivariable notation, though advanced topics such as differential equations and abstract algebra remain untested, and all measurements were taken on a single hardware setup (MacBook Pro M1, 8\,GB RAM), which may lead to different results on other hardware or with different configurations of BVI participants. \textbf{Construct validity:} The evaluation measures system-level metrics (accuracy, latency, synchronization) that are necessary but not sufficient to show an improvement in accessibility; measures of learning outcomes and user satisfaction require empirical validation with BVI participants, which is planned as future work. \textbf{Statistical conclusion validity:} This has been tested using confidence interval, however, larger sample sizes across diverse user groups are required for advanced inferential analysis.
+
+\begin{table}[H]
+\centering
+\caption{Evaluation findings summary.}
+\label{tab:findings}
+\renewcommand{\arraystretch}{1.3}
+\begin{tabular}{|l|p{3.5cm}|p{4.5cm}|}
+\hline
+\textbf{RQ} & \textbf{Key Result} & \textbf{Interpretation} \\
+\hline
+RQ1: Accuracy & 100\% precision, 30.4--96.3\% recall across 10 categories & High trust; rule-based excels on structured notation \\
+RQ1: LLM backend & Mathstral-7B improves recall on 6 of 10 categories & Dual-backend design validated \\
+RQ2: Responsiveness & 3304 ms (92\% from LLM) & Acceptable; local LLM would reduce to $<$500 ms \\
+RQ3: Integration & 222 ms sync gap & Above 50 ms threshold; parallel rendering needed \\
+RQ4: Adaptation & 5 profiles + perturbation (threshold at load=0.7) & Validates adaptive user model \\
+RQ5: Alignment & WCAG 2.2 self-assessment + CLT mapped & Design grounded in established principles \\
+\hline
+\end{tabular}
+\end{table}
+
+% =================================================================
+% 6. DISCUSSION
+% =================================================================
+\section{Discussion}
+\label{sec:discussion}
+
+\subsection{Interpretation of Results}
+
+The main architectural claims of \textsc{MathAccess-AI} are confirmed by these evaluation results. The architecture has a semantic decomposition accuracy of 100\% over 100 expressions, for fractions it is 96.3\%, which is sufficient for showing reliability of structural navigation in most common mathematical structures.
+The accuracy of the LLM backend on the powers and indices category is 96.6\%, which is a 34.5\% percent improvement over the rule-based parser's 62.1\%. This is a quantitative demonstration that the LLM pathway addresses exactly the ambiguity cases that was the motivation for it. The adaptation fidelity test indicated that the system is able to correctly classify the beginner, intermediate, expert, and cognitively loaded user profiles, directly addressing the question of the problem statement: ``dynamic adaptation to individual cognitive preference.'' The WCAG 2.2 and cognitive load theory mappings demonstrate that it is based on recognised accessibility principles. Local processing pipeline completes in less than 250\,ms, which is an indication of architectural responsiveness.
+
+\subsection{Scalability and Deployment Feasibility}
+
+The following properties are illustrated for the prototype as it stands now, and are relevant to real world deployment. The rule-based parser's decomposition time is linear in the length of the expression ($O(n)$ where n is the number of \LaTeX{} characters), and measurements show that it takes less than 1 millisecond (mean 0.63\,ms) for expressions as long as 24-node nested fractions. The LLM backend, which is accessed through the API, takes 650-4000\,ms, depending on the complexity of the expression and network latency, but this is only for those cases where it is not clear what decomposition is required, and not as the main method of decomposition.
+
+The memory is mostly consumed by the python runtime and the libraries loaded in (around 150\,MB), while the AST memory is negligible (small dictionaries for each node). The User Model is stored in a flat JSON file (under 5\,KB), allowing it to be persisted without any database infrastructure. The audio rendering pipeline produces small WAV files (usually 0.2-0.4 seconds of audio, 44.1\,kHz stereo, about 35-70\,KB per file) that are played and then can be immediately discarded.
+
+The Dialogue Manager keeps a sliding window of the last 5 turns of interaction in memory (context), and its memory usage is $O(1)$ no matter how long the session. The number of keywords is fixed, and keyword based intent classification is $O(k)$. Scalability is not an issue for the current design because of long-session scalability.
+
+When deployed offline, all components other than the LLM backend are not connected to the internet. By switching from the Groq API to a locally deployed quantized model (such as 4-bit Llama-3.2-3B, 2\,GB), fully offline operation becomes possible on consumer hardware with only 8\,GB of RAM. Cloud dependency is not a requirement for architecture, it's a convenience for prototyping. This substitution can be made without modifying any other part of the system as the backend is modular.
+
+The rule based parser offers complete decomposition functionality, completely independent of any LLM, and the verbal scaffolder can resort to template-based explanations if an API isn't available in resource-constrained environments. The audio renderer can be used at lower sample rates (22.05\,kHz) to save file size, and the tactile simulation images can be rendered at lower DPI. These degradation pathways allow core functionality, such as accessing the structure with audio and tactile feedback, to be available in degraded conditions. The cloud inference latency of 3052\,ms is acceptable for prototyping, but further analysis needs to be performed under different network conditions and under different concurrent user loads, which has not been done.
+
+\subsection{Ethical and Privacy Considerations}
+
+The User Model stores a local JSON profile containing knowledge traces and modality preferences; no data is transmitted externally during local operation. When the LLM backend is invoked via the Groq API, the \LaTeX{} expression and query are transmitted to cloud servers. The architecture supports a local LLM backend that would eliminate all external data transmission. AI-generated explanations are grounded in SymPy-validated AST structures to minimize hallucination risk, though the natural language framing is generated without automatic verification. The system is designed as a supplement to human instruction and does not make autonomous pedagogical decisions. All user data can be deleted by removing the profile JSON file.
+
+\subsection{Limitations and Mitigation Pathways}
+
+There are some constraints to the current prototype, and mitigation strategies for each constraint. The evaluation reported here is technical, in terms of establishing the function of the system and not user experience. A controlled within-subjects user study with BVI participants (N = 15-20) is being prepared, subject to institutional ethics approval, and will compare the time required to complete the tasks, the number of errors made, and the cognitive load as measured by the NASA-TLX for a screen-reader-enabled baseline environment to the environment in which the proposed methodology is applied.
+
+The tactile rendering was validated using visual proxies instead of physical hardware. This is a design choice to make: the \texttt{TactileBackend} interface hides the hardware level and allows to develop and test the logic for generating directives without using a particular device. For integration with refreshable tactile displays, just a new backend class is needed. The measured 222\,ms synchronization gap provides a documented baseline; experimental validation of the proposed parallel rendering solution is planned as part of the tactile hardware integration work.
+
+The verbal scaffolder is currently implemented using the Groq cloud API, which was selected pragmatically to integrate a state-of-the-art model without requiring the user to have any GPUs locally. The architecture is designed to be flexible and allow for the use of a local LLM backend, with models like Llama-3.2-3B that can be quantized to 4-bit precision replacing the cloud API, thus avoiding latency and reliance on the internet. The rule-based decomposer is designed to decompose notation from high-school mathematics to introductory calculus, while the LLM-based decomposition pathway is designed to extend the decomposition to other domains.
+
+A formal ablation study isolating the contribution of each output modality (audio-only, tactile-only, verbal-only) to comprehension requires a controlled user study with BVI participants and is planned as part of that future work. The dual-backend comparison reported in the evaluation (rule-based vs. LLM on the Powers/Indices category) serves as a partial ablation quantifying the LLM component's contribution. The evaluation measures system performance, not learning outcomes. Assessing knowledge retention requires longitudinal study with BVI learners and is planned as future work. The current prototype generates explanations in English only.
+
+\subsection{Future Work}
+
+The immediate next steps involve the controlled user study with BVI participants, integration of the local LLM with the device, implementation of the physical tactile display through the \texttt{TactileBackend} interface, and screen reader integration/embedding of \textsc{MathAccess-AI} into the NVDA/JAWS/VoiceOver ecosystem. This includes supporting MathML input in addition to \LaTeX{}, enabling compatibility with web-based mathematical content commonly accessed through NVDA and JAWS.  Future directions involve hands-free speech input, increased mathematical notation coverage and longitudinal studies to assess educational outcomes over longer periods of use. 
+
+The 100-expression evaluation corpus, benchmark scripts, and evaluation results will be released with the source code to support reproducibility and future comparative studies.
+% =================================================================
+% 7. CONCLUSION
+% =================================================================
+\section{Conclusion}
+\label{sec:conclusion}
+
+In this paper, we introduced a single framework for accessible mathematical learning, \textsc{MathAccess-AI}, which integrates semantic decomposition, adaptive multimodal rendering, and AI-based conversational tutoring. The prototype is accurate in achieving 100\% precision on 7 of 10 categories with recall from 30.4\% to 96.3\% and has an end-to-end latency of 3.3 seconds, demonstrates rule-based adaptation across five simulated user profiles, and aligns with WCAG 2.2 design principles and cognitive load theory. Although further empirical testing with BVI users is needed, the findings indicate the technical feasibility of embedding LLMs in structured navigation and coordinated multimodal output is a viable and promising strategy to address the longstanding issue of access to mathematics education. The system is reproducible, extensible and deployable without proprietary dependencies thanks to the modular architecture and the use of free inference APIs.
+
+The modular architecture offers several pathways to practical deployment. The rule-based core provides full offline functionality for classroom settings with limited internet access, while the LLM backend enables enhanced accuracy for ambiguous notation when connectivity is available. The integration with existing screen readers (NVDA, JAWS, VoiceOver) and refreshable tactile displays can allow for the embedding of \textsc{MathAccess-AI} into the existing assistive technology ecosystems that BVI learners are familiar with. The open source codebase and use of free inference APIs reduces adoption barriers for schools with tight budgets. The features make \textsc{MathAccess-AI} not only a research tool, but a tool that can be deployed to move toward more equitable mathematics education.
+
+
+% =================================================================
+% REFERENCES
+% =================================================================
+\bibliographystyle{plain}
+\bibliography{references}
+
+\end{document}

@@ -1,0 +1,27 @@
+{
+  "simple_algebraic": {
+    "recall": 90.9,
+    "tp": 20,
+    "fn": 2
+  },
+  "fractions": {
+    "recall": 92.6,
+    "tp": 25,
+    "fn": 2
+  },
+  "powers_indices": {
+    "recall": 93.1,
+    "tp": 27,
+    "fn": 2
+  },
+  "complex_nested": {
+    "recall": 96.9,
+    "tp": 31,
+    "fn": 1
+  },
+  "edge_cases": {
+    "recall": 66.7,
+    "tp": 16,
+    "fn": 8
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "matrices": {
+    "recall": 90.9,
+    "tp": 20,
+    "fn": 2
+  },
+  "limits": {
+    "recall": 73.3,
+    "tp": 33,
+    "fn": 12
+  },
+  "integrals": {
+    "recall": 83.3,
+    "tp": 25,
+    "fn": 5
+  },
+  "piecewise": {
+    "recall": 89.4,
+    "tp": 42,
+    "fn": 5
+  },
+  "multivariable": {
+    "recall": 67.4,
+    "tp": 31,
+    "fn": 15
+  }
+}
